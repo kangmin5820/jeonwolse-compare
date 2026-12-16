@@ -371,6 +371,15 @@ describe("요청 처리", () => {
     expect((await runExplain(explainBody(5), meta(), deps(empty.provider))).body).toMatchObject({ status: "unavailable", retryable: true });
   });
 
+  it("주 모델이 일시 오류면 예비 모델로 한 번 대신 호출한다", async () => {
+    const primary = mockProvider([{ status: "transient", httpStatus: 503, rateLimited: false }]);
+    const backup = mockProvider([okText(goodOutput)]);
+    const r = await runExplain(explainBody(1), meta(), { ...deps(primary.provider), fallbackProvider: backup.provider });
+    expect(r.body.status).toBe("success");
+    expect(primary.calls).toHaveLength(1);
+    expect(backup.calls).toHaveLength(1);
+  });
+
   it("제한 시간을 넘기면 중단하고 unavailable을 돌려준다", async () => {
     const slow = mockProvider([
       (req) =>

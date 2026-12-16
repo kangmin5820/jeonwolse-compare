@@ -33,6 +33,18 @@ function getProvider(): AiProvider | null {
   return cachedProvider.provider;
 }
 
+let cachedFallback: { key: string; provider: AiProvider } | null = null;
+
+/** 주 모델이 느리거나 일시 오류일 때 쓸 예비 모델. GEMINI_FALLBACK_MODEL로 바꾸거나 "none"으로 끌 수 있다. */
+function getFallbackProvider(): AiProvider | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.1-flash-lite";
+  if (!apiKey || model === "none" || model === process.env.GEMINI_MODEL) return null;
+  const key = `${model}:${apiKey.length}:${apiKey.slice(-4)}`;
+  if (cachedFallback?.key !== key) cachedFallback = { key, provider: createGeminiProvider(apiKey, model) };
+  return cachedFallback.provider;
+}
+
 /** AI_ENABLED=true이고 키·모델이 모두 설정돼야 켜진다. */
 export function isAiConfigured(): boolean {
   return readAiConfig().enabled && getProvider() !== null;
@@ -41,6 +53,7 @@ export function isAiConfigured(): boolean {
 function getDeps(): AiDeps {
   return {
     provider: getProvider(),
+    fallbackProvider: getFallbackProvider(),
     kv: getKv(),
     config: readAiConfig(),
     now: () => new Date(),

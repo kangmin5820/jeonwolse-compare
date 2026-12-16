@@ -25,6 +25,8 @@ export type AiConfig = {
 
 export type AiDeps = {
   provider: AiProvider | null;
+  /** 주 모델이 일시 오류·시간 초과일 때 한 번 대신 호출할 예비 모델 */
+  fallbackProvider?: AiProvider | null;
   kv: KvStore;
   config: AiConfig;
   now: () => Date;
@@ -47,6 +49,7 @@ export type ServiceResponse = { http: number; body: AiResult | { status: "invali
 
 const RETRY_MIN_REMAINING_MS = 6000;
 const CORRECTION_MIN_REMAINING_MS = 9000;
+const FIRST_ATTEMPT_MAX_MS = 12_000;
 
 const correctionHints: Record<ValidationFailure["reason"], string> = {
   schema: "지정된 JSON 구조(blocks, followUpQuestions)만 출력해야 합니다.",
@@ -177,6 +180,7 @@ async function callModel(
 
   try {
     let response: ProviderResponse | null = null;
+    let active: AiProvider = provider;
     let totalTokens = 0;
     // 일시적 429·5xx만, 남은 시간이 충분할 때 최대 1회 재시도한다. SDK 자동 재시도는 꺼 두었다.
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -185,13 +189,16 @@ async function callModel(
         if (remaining < RETRY_MIN_REMAINING_MS || controller.signal.aborted) break;
         await sleep(response?.status === "transient" && response.rateLimited ? 1500 : 500);
       }
-      response = await provider.generate({
+      // 재시도는 예비 모델이 있으면 예비 모델로 한다. 첫 시도는 예비 모델에 쓸 시간을 남겨 둔다.
+      active = attempt > 0 && deps.fallbackProvider ? deps.fallbackProvider : provider;
+      const budget = Math.max(1000, deadline - Date.now());
+      response = await active.generate({
         system: prompt.system,
         contents: prompt.contents,
         jsonSchema: modelOutputJsonSchema,
         maxOutputTokens: deps.config.maxOutputTokens,
         signal: controller.signal,
-        timeoutMs: Math.max(1000, deadline - Date.now()),
+        timeoutMs: attempt === 0 && deps.fallbackProvider ? Math.min(budget, FIRST_ATTEMPT_MAX_MS) : budget,
       });
       if ("usage" in response) totalTokens += response.usage.totalTokens ?? 0;
       if (response.status !== "transient") break;
@@ -240,7 +247,7 @@ async function callModel(
     if (!validated.ok && deadline - Date.now() >= CORRECTION_MIN_REMAINING_MS && !controller.signal.aborted) {
       // 검증에 걸리면 어긴 규칙을 알려 주고 한 번만 다시 쓰게 한다. 다시 쓴 답도 같은 검증을 거친다.
       const firstReason = validated.reason;
-      const second = await provider.generate({
+      const second = await active.generate({
         system: prompt.system,
         contents: [
           ...prompt.contents,
@@ -272,7 +279,7 @@ async function callModel(
         detail: `${validated.reason}:${validated.detail}`.slice(0, 120),
       });
     }
-    return done(toSuccess(validated.output, requestId, ctx, provider.model, deps.now()), usage);
+    return done(toSuccess(validated.output, requestId, ctx, active.model, deps.now()), usage);
   } finally {
     clearTimeout(timer);
     meta.signal.removeEventListener("abort", onClientAbort);
