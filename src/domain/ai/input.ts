@@ -17,7 +17,7 @@ import {
 } from "@/domain/cost/schema";
 
 /** 프롬프트·검증 규칙이 바뀌면 올린다. */
-export const PROMPT_VERSION = "2026-12-16.1";
+export const PROMPT_VERSION = "2026-12-16.2";
 
 export const MAX_REQUEST_BYTES = 64 * 1024;
 export const MAX_QUESTION_CHARS = 2000;

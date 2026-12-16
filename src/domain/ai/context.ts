@@ -236,6 +236,16 @@ export function toModelContext(ctx: AiContext): unknown {
     : ["initialCash", "monthlyOutflow", "periodCost"];
   return {
     howToReferCandidates: "후보는 반드시 {{cand:c1}} 같은 토큰으로만 부른다.",
+    hasCalculableCandidate: ok.length > 0,
+    serviceGuide: [
+      "비교 화면에서 후보마다 보증금, 월세, 관리비, 공과금, 대출, 한 번만 내는 비용을 입력한다. 금액은 만 원 단위로 넣는다.",
+      "입력하면 입주 초기 필요 자기자금, 월 반복 현금지출, 기간 실제 지출이 바로 계산되고 자동으로 저장된다.",
+      "모르는 비용은 비워 두면 부분 합계로 표시되고, 없으면 영을 입력한다.",
+      "비교 화면 아래의 실거래 조회에서 아파트 전월세 실거래를 불러와 후보로 가져올 수 있다.",
+      "후보 카드의 '이 집 계약 확인하기'로 계약 체크리스트를 열어 상태와 메모를 남긴다.",
+      "리포트 화면에서 비교표와 체크리스트를 인쇄하거나 파일로 저장한다.",
+      "입력한 내용은 이 기기의 브라우저에만 저장된다.",
+    ],
     priority: ctx.priority
       ? {
           label: priorityLabels[ctx.priority],

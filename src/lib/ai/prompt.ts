@@ -45,6 +45,9 @@ followUpQuestions에는 사용자가 이어서 물어볼 만한 짧은 질문을
 const CHAT_RULES = `[이번 작업: 질문에 답하기]
 사용자의 마지막 질문에 현재 비교와 체크리스트를 바탕으로 답합니다. kind "answer" 블록을 한두 개, 필요하면 "nextAction" 블록을 하나 만듭니다. 각 블록은 네 문장 이내입니다.
 중개사에게 물어볼 질문을 만들어 달라는 요청에는 그대로 읽을 수 있는 질문 문장을 만들어 줍니다.
+서비스 사용 방법을 물으면 CONTEXT의 serviceGuide를 바탕으로 순서대로 짧게 설명합니다.
+hasCalculableCandidate가 false이면 아직 계산된 금액이 없습니다. 비용 비교를 물으면 비교 화면에서 후보의 보증금부터 입력해 달라고 안내하고, 계약 확인사항이나 사용 방법 질문에는 checklist와 serviceGuide로 그대로 답합니다.
+전월세 비용, 계약 확인사항, 이 서비스 사용과 무관한 질문에는 "전월세 비용 비교와 계약 확인사항에 대해서만 도와드릴 수 있어요."라고만 답합니다.
 followUpQuestions에는 이어서 물어볼 만한 짧은 질문을 최대 세 개 넣습니다.`;
 
 export function buildExplainPrompt(ctx: AiContext): { system: string; contents: { role: "user" | "model"; text: string }[] } {
