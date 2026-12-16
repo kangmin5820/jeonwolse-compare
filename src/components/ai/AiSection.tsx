@@ -109,7 +109,7 @@ export function AiSection({ comparison, results }: Props) {
   return (
     <section className="card no-print flex flex-col gap-4" aria-labelledby="ai-title">
       <div>
-        <h2 id="ai-title" className="text-lg font-bold">
+        <h2 id="ai-title" className="text-2xl font-bold tracking-tight">
           내 조건으로 설명 보기
         </h2>
         <p className="hint">무엇을 가장 중요하게 보는지 고르면 그 기준으로 비교를 풀어 드려요. 금액은 모두 위 계산 결과에서 가져옵니다.</p>

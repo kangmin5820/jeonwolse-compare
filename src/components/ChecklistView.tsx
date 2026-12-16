@@ -226,7 +226,7 @@ export function ChecklistView() {
         <Link href="/compare" className="text-sm text-accent-ink underline">
           ← 비교로 돌아가기
         </Link>
-        <h1 className="mt-1 text-xl font-bold">{candidate.label} 계약 체크리스트</h1>
+        <h1 className="headline mt-2">{candidate.label} 계약 체크리스트</h1>
         <p className="text-sm text-muted">
           보증금 {candidate.depositWon === null ? "미입력" : formatKoreanAmount(candidate.depositWon)} ·{" "}
           {candidate.leaseType === "jeonse"
@@ -241,7 +241,7 @@ export function ChecklistView() {
           {progress.text}
         </p>
         <div
-          className="mt-2 h-3 rounded bg-accent-soft"
+          className="track mt-3"
           role="progressbar"
           aria-label="필수 확인 진행률"
           aria-valuemin={0}
@@ -250,7 +250,7 @@ export function ChecklistView() {
           aria-valuetext={progress.text}
         >
           <div
-            className="h-3 bg-ink"
+            className="bg-ink"
             style={{ width: `${progress.requiredTotal ? (progress.requiredDone / progress.requiredTotal) * 100 : 0}%` }}
           />
         </div>

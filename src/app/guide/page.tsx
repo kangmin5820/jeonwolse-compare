@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function GuidePage() {
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">사용 가이드·개인정보 안내</h1>
+      <h1 className="headline">사용 가이드·개인정보 안내</h1>
 
       <section className="card">
         <h2 className="text-lg font-bold">무엇을 계산하나요</h2>

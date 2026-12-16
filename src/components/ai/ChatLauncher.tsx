@@ -217,7 +217,7 @@ export function ChatPanel({
           {messages.map((m) => (
             <li key={m.id} className={m.role === "user" ? "self-end max-w-[85%]" : "max-w-full"}>
               {m.role === "user" ? (
-                <p className="whitespace-pre-wrap break-words bg-ink px-3 py-2 text-sm text-white">{m.text}</p>
+                <p className="whitespace-pre-wrap break-words rounded-lg bg-surface-2 px-3 py-2 text-sm">{m.text}</p>
               ) : m.role === "assistant" ? (
                 <div className="rounded-2xl border border-line bg-bg px-3 py-2">
                   {m.result.contextFingerprint !== currentFingerprint && (

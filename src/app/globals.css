@@ -2,31 +2,40 @@
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 /*
- * 디자인 기조
- * - 오프화이트 단색 배경, 1px 구분선, 모서리는 전부 직각(0px), 그림자·그라데이션 없음
- * - 글꼴은 Pretendard 하나, 굵기는 400과 700 두 가지만
- * - 포인트 컬러(--accent)는 가장 중요한 수치와 화면당 하나의 주요 버튼에만 쓴다
- * - 버튼과 입력창 높이는 48px로 통일
+ * 디자인 기조 (2차)
+ * - 딥차콜 단색 배경 위에 한 단계 밝은 면과 1px 헤어라인으로 깊이를 만든다. 그림자·네온 발광은 쓰지 않는다.
+ * - 모서리는 10px 하나로 통일한다.
+ * - 글꼴은 Pretendard 하나, 굵기는 400과 700 두 가지만. 제목과 핵심 수치는 크게, 자간은 좁게.
+ * - 포인트 컬러(--accent)는 가장 낮은 핵심 수치에만, 주요 버튼은 화면당 하나의 밝은 버튼으로.
+ * - 버튼과 입력창 높이는 48px.
+ * - 인쇄할 때는 밝은 배색으로 바꾼다.
  */
 :root {
-  --bg: #f7f7f5;
-  --surface: #ffffff;
-  --ink: #111111;
-  --muted: #5c5c57;
-  --line: #e2e2de;
-  --line-strong: #8a8a84;
-  --accent: #0e5a43;
-  --accent-ink: #111111;
-  --accent-soft: #ecece8;
-  --warn: #7a4b00;
-  --warn-soft: #f6efdc;
-  --danger: #a3241c;
-  --danger-soft: #f8e9e6;
+  color-scheme: dark;
+  --bg: #0b0c0f;
+  --surface: #121317;
+  --surface-2: #181a1f;
+  --ink: #ededef;
+  --muted: #9a9ca5;
+  --line: #22242a;
+  --line-strong: #5f626b;
+  --accent: #3dd68c;
+  --accent-ink: #ededef;
+  --accent-soft: #1b1d22;
+  --bar: #4a4d56;
+  --bar-strong: #c9cad1;
+  --bar-soft: #33363d;
+  --warn: #f2c265;
+  --warn-soft: #231c0d;
+  --danger: #ff8078;
+  --danger-soft: #2a1414;
+  --radius: 10px;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -37,22 +46,26 @@
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-bar: var(--bar);
+  --color-bar-strong: var(--bar-strong);
+  --color-bar-soft: var(--bar-soft);
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  /* 굵기는 두 가지만: medium·semibold도 700으로 모은다 */
+  /* 굵기는 두 가지만 */
   --font-weight-medium: 700;
   --font-weight-semibold: 700;
-  /* 모서리는 전부 직각 */
-  --radius-xs: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
+  /* 모서리는 한 값으로 통일 */
+  --radius-xs: var(--radius);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  background: var(--bg);
 }
 
 body {
@@ -63,10 +76,10 @@ body {
   line-height: 1.6;
   word-break: keep-all;
   overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
-  border-radius: 0 !important;
   box-shadow: none !important;
 }
 
@@ -78,20 +91,36 @@ body {
 h1,
 h2,
 h3 {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+}
+
+[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 @layer components {
-  /* 카드 상자 대신 위쪽 구분선으로 영역을 나눈다 */
+  /* 한 단계 밝은 면 + 헤어라인. 정보 묶음 하나에 하나씩만 쓴다 */
   .card {
-    border-top: 1px solid var(--line);
-    padding: 1.25rem 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1.5rem;
   }
-  /* 입력 묶음처럼 경계가 꼭 필요한 곳에만 쓰는 얇은 테두리 패널 */
   .panel {
     background: var(--surface);
     border: 1px solid var(--line);
-    padding: 1.25rem;
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+  /* 면 없이 위쪽 선으로만 나누는 구획 */
+  .rule {
+    border-top: 1px solid var(--line);
+    padding-top: 1.5rem;
   }
   .btn {
     display: inline-flex;
@@ -99,45 +128,50 @@ h3 {
     justify-content: center;
     gap: 0.375rem;
     min-height: 48px;
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 1.125rem;
     border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
     background: transparent;
     color: var(--ink);
     font-size: 0.9375rem;
     font-weight: 400;
     cursor: pointer;
     text-align: center;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
   }
   .btn:hover {
     border-color: var(--ink);
+    background: var(--surface-2);
   }
   .btn:disabled {
-    opacity: 0.45;
+    opacity: 0.4;
     cursor: not-allowed;
   }
-  /* 화면당 하나만 쓰는 주요 버튼 */
+  /* 화면당 하나만 쓰는 주요 버튼: 어두운 화면 위의 밝은 버튼 */
   .btn-primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
     font-weight: 700;
   }
   .btn-primary:hover {
-    background: #0a4433;
-    border-color: #0a4433;
+    background: #ffffff;
+    border-color: #ffffff;
   }
   .btn-danger {
     color: var(--danger);
   }
   .btn-sm {
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.875rem;
     font-size: 0.875rem;
   }
-  /* 선택된 토글: 포인트 컬러 대신 진한 테두리와 굵기로 표시 */
+  /* 선택된 토글 */
   .is-on {
     border-color: var(--ink);
-    background: var(--ink);
-    color: #fff;
+    background: var(--surface-2);
+    color: var(--ink);
     font-weight: 700;
   }
   .btn-text {
@@ -146,25 +180,37 @@ h3 {
     align-items: center;
     color: var(--ink);
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
     font-size: 0.875rem;
     cursor: pointer;
+  }
+  .btn-text:hover {
+    text-decoration-color: var(--ink);
   }
   .field-label {
     display: block;
     font-size: 0.8125rem;
     font-weight: 700;
+    color: var(--muted);
     margin-bottom: 0.375rem;
   }
   .input {
     width: 100%;
     min-width: 0;
     min-height: 48px;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.875rem;
     border: 1px solid var(--line-strong);
-    background: #fff;
+    border-radius: var(--radius);
+    background: var(--bg);
     color: var(--ink);
     font-size: 16px;
+  }
+  .input::placeholder {
+    color: #858893;
+  }
+  .input:focus {
+    border-color: var(--ink);
   }
   .input[aria-invalid="true"] {
     border-color: var(--danger);
@@ -181,31 +227,63 @@ h3 {
   .badge {
     display: inline-flex;
     align-items: center;
-    padding: 0 0.375rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 999px;
     font-size: 0.75rem;
     font-weight: 700;
-    border: 1px solid currentColor;
+    border: 1px solid var(--line-strong);
     white-space: nowrap;
   }
   .eyebrow {
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.12em;
     color: var(--muted);
   }
-  /* 핵심 수치: 화면에서 가장 크게, 가장 낮은 값에만 포인트 컬러 */
+  /* 큰 제목: 홈 화면 구획마다 하나 */
+  .display {
+    font-size: clamp(2.25rem, 6vw, 4rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+  }
+  .headline {
+    font-size: clamp(1.625rem, 3.6vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+  /* 핵심 수치 */
   .figure {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
     font-weight: 700;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
+  }
+  .figure-xl {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
   }
   .figure-key {
     color: var(--accent);
   }
+  .track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--bar-soft);
+    overflow: hidden;
+  }
+  .track > * {
+    height: 6px;
+    border-radius: 999px;
+  }
   .skeleton {
-    background: var(--accent-soft);
+    border-radius: var(--radius);
+    background: var(--surface-2);
     animation: skeleton-pulse 1.4s ease-in-out infinite;
   }
 }
@@ -224,11 +302,30 @@ h3 {
   .skeleton {
     animation: none;
   }
+  .btn {
+    transition: none;
+  }
 }
 
 @media print {
   :root {
-    --bg: #fff;
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f4f2;
+    --ink: #111111;
+    --muted: #555555;
+    --line: #cfcfcb;
+    --line-strong: #888888;
+    --accent: #0e5a43;
+    --accent-soft: #eeeeea;
+    --bar: #8a8a84;
+    --bar-strong: #111111;
+    --bar-soft: #e6e6e2;
+    --warn: #7a4b00;
+    --warn-soft: #f6efdc;
+    --danger: #a3241c;
+    --danger-soft: #f8e9e6;
   }
   .no-print {
     display: none !important;
@@ -238,6 +335,9 @@ h3 {
   }
   .card {
     break-inside: avoid;
+    padding: 0.75rem 0;
+    border-width: 1px 0 0 0;
+    border-radius: 0;
   }
   .print-break-avoid {
     break-inside: avoid;

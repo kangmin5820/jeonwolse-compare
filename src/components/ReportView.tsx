@@ -101,7 +101,7 @@ export function ReportView() {
   return (
     <div className="flex flex-col gap-5">
       <div className="no-print card flex flex-col gap-2">
-        <h1 className="text-xl font-bold">리포트</h1>
+        <h1 className="headline">리포트</h1>
         <p className="hint">인쇄 창에서 ‘PDF로 저장’을 고르면 파일로 보관할 수 있어요.</p>
         <label className="flex min-h-[44px] items-center gap-2 text-sm">
           <input

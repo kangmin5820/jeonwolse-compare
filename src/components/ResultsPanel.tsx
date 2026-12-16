@@ -57,9 +57,9 @@ export function ResultsPanel({ comparison, results, unit, onGoToField, print }: 
   );
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-4">
       {errors.map((r) => (
-        <div key={r.candidateId} className="mb-4 border-l-4 border-danger bg-danger-soft p-4 print-break-avoid" role="alert">
+        <div key={r.candidateId} className="rounded-lg border-l-4 border-danger bg-danger-soft p-4 print-break-avoid" role="alert">
           <h3 className="font-bold">{labelOf(r.candidateId)}: 아직 계산할 수 없어요</h3>
           <ul className="mt-1 flex flex-col gap-1 text-sm">
             {r.issues.map((issue) => (
@@ -82,18 +82,18 @@ export function ResultsPanel({ comparison, results, unit, onGoToField, print }: 
 
       {ok.length > 0 && (
         <>
-          <div className={`grid gap-x-10 ${print ? "grid-cols-2" : "md:grid-cols-2"}`}>
+          <div className={`grid gap-4 ${print ? "grid-cols-2" : "md:grid-cols-2"}`}>
             {metrics.map((metric) => {
               const ranking = rankCandidates(results, metric);
               const max = Math.max(1, ...ok.map((r) => metricValue(r, metric)));
               return (
                 <section key={metric} className="card print-break-avoid" aria-label={metricLabels[metric]}>
-                  <h3 className="font-bold">
+                  <h3 className="text-sm font-bold text-muted">
                     {metricLabels[metric]}
                     {metric === "periodCost" || metric === "economicTotal" ? ` · ${comparison.months}개월` : ""}
                   </h3>
                   <p className="hint">{metricNotes[metric]}</p>
-                  <ul className="mt-4 flex flex-col gap-4">
+                  <ul className="mt-6 flex flex-col gap-6">
                     {ok.map((r) => {
                       const value = metricValue(r, metric);
                       const lowest = ok.length > 1 && ranking.lowestIds.includes(r.candidateId);
@@ -105,9 +105,9 @@ export function ResultsPanel({ comparison, results, unit, onGoToField, print }: 
                             {!r.complete && metric !== "initialCash" && <span className="ml-2 text-warn">부분 합계</span>}
                           </p>
                           <p className={`figure ${lowest ? "figure-key" : ""}`}>{money(value)}</p>
-                          <div className="mt-1 h-1.5 bg-accent-soft" aria-hidden="true">
+                          <div className="track mt-2" aria-hidden="true">
                             <div
-                              className={`h-1.5 ${lowest ? "bg-accent" : "bg-[#8a8a84]"}`}
+                              className={lowest ? "bg-accent" : "bg-bar"}
                               style={{ width: `${Math.max(1, (value / max) * 100)}%` }}
                             />
                           </div>
@@ -135,10 +135,10 @@ export function ResultsPanel({ comparison, results, unit, onGoToField, print }: 
                           <span className={row.soft ? "text-muted" : ""}>{row.label}</span>
                           <span className="tabular-nums">{row.value === null ? "미입력" : money(row.value)}</span>
                         </div>
-                        <div className="mt-0.5 h-1.5 bg-accent-soft" aria-hidden="true">
+                        <div className="track mt-1" aria-hidden="true">
                           {row.value !== null && row.value > 0 && (
                             <div
-                              className={`h-1.5 ${row.soft ? "bg-[#b9b9b3]" : "bg-ink"}`}
+                              className={row.soft ? "bg-bar" : "bg-bar-strong"}
                               style={{ width: `${Math.max(1, (row.value / compositionMax) * 100)}%` }}
                             />
                           )}
@@ -189,7 +189,7 @@ export function ResultsPanel({ comparison, results, unit, onGoToField, print }: 
           </section>
 
           {ok.some((r) => !r.complete) && (
-            <section className="my-4 border-l-4 border-warn bg-warn-soft p-4 print-break-avoid" aria-label="미입력 비용">
+            <section className="rounded-lg border-l-4 border-warn bg-warn-soft p-4 print-break-avoid" aria-label="미입력 비용">
               <h3 className="font-bold">아직 입력하지 않은 비용</h3>
               <p className="text-sm">아래 항목은 0원으로 추정하지 않고 합계에서 뺐어요. 해당 후보의 금액은 입력된 비용 기준 부분 합계입니다.</p>
               <ul className="mt-1 list-disc pl-5 text-sm">

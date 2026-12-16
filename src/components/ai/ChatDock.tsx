@@ -23,10 +23,11 @@ export function ChatDock() {
     <>
       <button
         type="button"
-        className="btn no-print fixed bottom-20 right-5 z-30 bg-surface font-bold md:bottom-6 md:right-6"
+        className="btn no-print fixed bottom-20 right-5 z-30 bg-surface-2 font-bold md:bottom-6 md:right-6"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
+        <span aria-hidden="true" className="inline-block size-2 rounded-full bg-accent" />
         AI 챗봇
       </button>
       {open &&

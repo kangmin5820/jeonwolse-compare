@@ -64,10 +64,10 @@ export function CompareView() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-12">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold">후보 비교</h1>
+          <h1 className="headline">후보 비교</h1>
           <p className="hint">금액은 만 원 단위로 입력해요. 주소나 회원가입 없이 비교할 수 있어요.</p>
         </div>
       </div>
@@ -221,7 +221,7 @@ export function CompareView() {
       </section>
 
       <section aria-labelledby="results-title">
-        <h2 id="results-title" className="mb-3 text-lg font-bold">
+        <h2 id="results-title" className="headline mb-6">
           비교 결과
         </h2>
         <ResultsPanel comparison={comparison} results={results} unit={displayUnit} onGoToField={goToField} />
