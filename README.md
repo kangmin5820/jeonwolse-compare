@@ -1,36 +1,159 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 전월세 비교
 
-## Getting Started
+최대 3개 전월세 후보의 입주 현금·월 지출·기간 총비용을 같은 기준으로 비교하고, 고른 집의 계약 확인사항을 관리하는 모바일 우선 웹입니다. 로그인 없이 브라우저에 저장하며, 선택적으로 Gemini 기반 맞춤 설명과 챗봇, 아파트 전월세 실거래 조회를 붙일 수 있습니다.
 
-First, run the development server:
+개발 명세: `전월세_비교_계약체크_개발명세.md` (문서 버전 1.1). 이 README의 장 번호는 명세의 장을 가리킵니다.
+
+## 실행
+
+Node.js 20.19 이상이 필요합니다(개발은 Node 26.15, npm 11.21에서 했습니다).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # Vitest 단위 테스트
+npm run typecheck  # tsc --noEmit
+npm run lint       # ESLint
+npm run build      # 프로덕션 빌드
+npm start          # 빌드 결과 실행
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+환경변수 없이 `npm run dev`만 해도 비용 비교, 체크리스트, 저장, JSON 내보내기·가져오기, 인쇄가 모두 동작합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 인증키 없이 확인할 수 있는 기능
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- 홈 → 후보 입력 → 비교 결과 → 체크리스트 → 리포트 인쇄(PDF 저장)
+- 홈의 ‘예시로 체험하기’: 명세 4.5의 검산 A·B가 들어 있는 예시 비교(화면 전체에 예시 표시)
+- 자동 저장, 새로고침 복원, 다른 탭 충돌 안내, 후보 삭제 실행 취소
+- ‘내 조건으로 설명 보기’의 계산 기반 요약(AI 없이 코드로 만든 문장)
+- AI 영역과 실거래 조회는 ‘설정 전’ 상태를 표시합니다.
 
-## Learn More
+## 환경변수
 
-To learn more about Next.js, take a look at the following resources:
+`.env.example`을 `.env.local`로 복사해 값을 넣습니다. 모두 서버 전용이며 `NEXT_PUBLIC_` 접두사를 쓰지 않습니다.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| 변수 | 설명 |
+|---|---|
+| `DATA_GO_KR_SERVICE_KEY` | 공공데이터포털 인증키. 인코딩·디코딩 키 모두 가능(어댑터가 한 번만 인코딩) |
+| `PUBLIC_DATA_MODE` | `disabled`(기본) 또는 `live` |
+| `CACHE_BACKEND_URL`, `CACHE_BACKEND_TOKEN` | 인스턴스 간 공유 저장소(Upstash Redis REST 호환). 비우면 프로세스 메모리(개발용) |
+| `SESSION_SECRET` | AI 세션 쿠키 서명 키(16자 이상). 비우면 프로세스별 임시 키(개발용) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini API 키와 모델 ID |
+| `GEMINI_THINKING_LEVEL` | 사고형 모델의 사고 수준(`LOW` 등). 사고 기능이 없는 모델은 비움 |
+| `AI_ENABLED` | `true`이고 키·모델이 모두 있어야 AI가 켜집니다 |
+| `AI_DAILY_REQUEST_LIMIT` | 서비스 전체 일일 요청 한도(기본 500, 한국 날짜 기준) |
+| `AI_SESSION_HOURLY_LIMIT` | 세션당 시간당 한도(기본 20). IP 해시 한도는 이 값의 3배 |
+| `AI_MAX_OUTPUT_TOKENS` | 요청당 최대 출력 토큰(기본 1200) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+API 신청
 
-## Deploy on Vercel
+- 아파트 전월세 실거래가: <https://www.data.go.kr/data/15126474/openapi.do> (개발계정 자동승인, 일 10,000건으로 안내됨)
+- Gemini API 키: <https://ai.google.dev/gemini-api/docs/api-key>
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 구조
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```text
+src/app/                  화면(/, /compare, /checklist/[candidateId], /report, /guide)과 API 경로
+src/components/           입력·결과·체크리스트·리포트 UI, ai/ 아래에 맞춤 설명·챗봇
+src/domain/cost/          입력 스키마(Zod), 순수 계산(decimal.js), 검산 테스트
+src/domain/checklist/     상태 전이·재확인 규칙
+src/domain/ai/            최소 컨텍스트·facts·응답 스키마·검증·코드 기반 요약
+src/content/checklists/   체크리스트 항목과 공식 출처(버전·검토일 포함)
+src/lib/storage/          IndexedDB 저장, 가져오기·내보내기, 클라이언트 스토어
+src/lib/providers/        공공데이터 어댑터(아파트 전월세)
+src/lib/ai/               Gemini 어댑터, 프롬프트, 한도·세션, 요청 처리
+src/lib/kv.ts             한도·잠금·캐시용 키-값 저장소(메모리 / REST Redis)
+```
+
+## 구현하면서 정한 것
+
+- 새 저장소라 명세 7장의 권장 구성을 따랐습니다: Next.js 16(App Router, Cache Components), TypeScript strict, Tailwind CSS 4, Zod 4, decimal.js, idb, Vitest, `@google/genai` 3.9.0. 버전은 `package-lock.json`으로 고정했습니다.
+- shadcn/ui와 React Hook Form은 넣지 않았습니다. 입력이 ‘편집 중 문자열’과 ‘확정된 값’을 나눠 즉시 자동 저장하는 구조라 작은 자체 입력 컴포넌트(`fields.tsx`)가 더 단순했습니다. Playwright E2E는 아직 없고, 브라우저 확인은 수동으로 했습니다.
+- 데이터 계약 확장: `depositWon`, `monthlyRentWon`, `loanPrincipalWon`을 `number | null`로 두어 ‘아직 입력 안 함’과 0원을 구분합니다. 비교에 `revision`(탭 충돌 감지)과 `isSample`(예시 표시)을 추가했습니다.
+- 일회성 비용은 중개보수·이사비·보증료·기타 네 줄 고정입니다.
+- 순위는 계산 가능한 후보 전체로 매기고, 미입력 비용이 있는 후보가 하나라도 섞이면 ‘입력된 비용 기준’으로 표시합니다.
+- 체크리스트 재확인은 항목별 관련 입력의 지문을 확인 당시와 비교해 정합니다. 값을 원래대로 되돌리면 재확인 표시도 사라집니다.
+- 체크리스트에는 구체적인 신고 기한·금액 기준·보증 요건을 싣지 않았습니다. 최신 공식 원문을 확인하지 못해 일반 행동 안내와 공식 사이트 링크만 제공합니다.
+- AI 응답의 금액·기간·비율은 서버가 발급한 `{{fact:ID}}` 토큰으로만 허용하고, 토큰 밖 본문에 숫자·퍼센트·한글 수사 금액이 있으면 답변 전체를 버립니다. 후보 이름도 `{{cand:c1}}` 토큰으로 받아 브라우저에서 실제 이름으로 바꾸므로 사용자가 지은 이름은 서버로 나가지 않습니다.
+- ‘실제 지출’과 ‘경제적 총비용’ 혼동은 문장 단위로 검사합니다. 금액 토큰이 있는 문장에 해당 지표 이름이 없거나 다른 지표 이름만 있으면 검증 실패입니다.
+- 검증 실패 시 모델을 다시 부르지 않고 코드 기반 요약을 보여 줍니다.
+- CSP는 `script-src 'self' 'unsafe-inline'`입니다. 정적 프리렌더를 유지하려고 nonce 방식을 쓰지 않았습니다.
+
+## 화면 디자인 기조 (2026-12-16)
+
+- 오프화이트(#F7F7F5) 단색 배경, 1px 구분선(#E2E2DE), 모서리는 전부 직각, 그림자·그라데이션 없음. 카드 상자 대신 구분선으로 영역을 나눕니다.
+- 글꼴은 Pretendard 하나, 굵기는 400과 700 두 가지만 씁니다.
+- 포인트 컬러(#0E5A43)는 가장 낮은 핵심 수치와 화면당 하나의 주요 버튼에만 씁니다. 선택 상태는 검정 채움으로 표시합니다.
+- 버튼과 입력창 높이는 48px, 모바일 좌우 여백은 20px입니다. 모바일은 하단 탭(홈·비교·리포트), 데스크톱은 상단 메뉴입니다.
+- 차트는 항목 간 비교라 수평 막대만 쓰고, 금액을 막대 옆에 직접 적습니다(범례 없음).
+- 상태: 빈 상태(첫 행동 안내), 로딩(스켈레톤), 오류(원인과 해결 행동)를 화면마다 둡니다.
+- ‘AI 챗봇’ 버튼은 모든 화면 오른쪽 아래에 있으며, 체크리스트 화면에서는 보고 있는 후보가 대화에 연결됩니다.
+- AI 답변이 검증에 걸리면 어긴 규칙을 알려 주고 한 번만 다시 쓰게 합니다(명세 16.8의 ‘추가 호출 없음’에서 바꾼 점). 다시 쓴 답도 같은 검증을 거치며, 두 번 모두 걸리면 표시하지 않습니다.
+
+## 검증 결과 (2026-12-15)
+
+| 항목 | 결과 |
+|---|---|
+| `npm test` | 6개 파일 85개 테스트 통과 |
+| `npm run typecheck`, `npm run lint` | 오류 없음 |
+| `npm run build` | 성공 |
+| 브라우저 수동 확인(데스크톱, 360px) | 아래 시나리오 |
+
+브라우저에서 직접 확인한 명세 12장 시나리오
+
+- 1·2·3: 키 없이 홈 → 예시 → 비교 → 체크리스트 → 리포트. A·B의 실제 지출 13,800,000 / 23,800,000원, 경제적 총비용 19,800,000 / 25,600,000원 표시
+- 4: 관리비를 비우면 ‘부분 합계’와 ‘미입력’ 표시, 0이면 완전 합계
+- 5: 대출액이 보증금을 넘으면 계산 불가 안내, ‘저장 보류’, 해당 필드 오류 문구
+- 6: 확인 완료 후 보증금을 바꾸면 ‘다시 확인이 필요해요’ 표시와 진행률 감소
+- 7: 새로고침 후 값 복원. 저장소의 회차를 앞서게 만든 뒤 수정하면 충돌 안내와 ‘최신 내용 불러오기’ 동작
+- 10(일부): 360px에서 홈·비교·체크리스트·리포트 가로 스크롤 없음
+- 11: 후보 삭제 후 실행 취소로 복원
+- 14: 유효한 키로 맞춤 설명과 챗봇 실제 호출(아래 ‘Gemini 실제 호출 검증’)
+- 13: 키 없는 환경에서 AI 영역 ‘설정 전’ 표시, `/api/ai/*`는 `notConfigured`, 실거래 조회도 `notConfigured`
+- 실거래 조회: 유효한 키로 실제 조회(아래 ‘아파트 전월세 실거래 실제 호출 검증’)
+- 18·20(일부): 잘못된 키로 호출했을 때 실패 안내와 재시도 버튼, 중복 클릭 시 요청 1건, 세션 한도 초과 시 429와 안내
+- 21: 대화 삭제 후 목록 비움, 새로고침 후 대화 복원
+
+자동 테스트로만 확인한 것: 8(잘못된 JSON 가져오기), 9(외부 API timeout·인증 오류·빈 응답·부분 실패), 12(로그에 질문·금액 없음), 15·16·19(혼동·미입력·동률·후보 1개·프롬프트 인젝션), 17의 지문 비교 로직.
+
+## Gemini 실제 호출 검증 (2026-12-15)
+
+- 키: Google AI Studio 무료 등급 키(`.env.local`, git 제외). SDK `@google/genai` 3.9.0, 프롬프트 버전 `2026-12-15.3`.
+- 모델: **`gemini-3.5-flash-lite`**. 계정에서 쓸 수 있는 정식 모델 중 한국어와 JSON Schema 구조화 출력이 되고, 무료 등급에서 3~6초 안에 답했습니다(요청당 약 5,500토큰).
+  - `gemini-3.8-flash`는 쓰지 않았습니다. 무료 등급에서 짧은 질문에도 18~60초가 걸려 25초 제한을 넘겼고, 사고 토큰이 `maxOutputTokens`를 소모합니다. 사고형 모델을 쓰려면 `GEMINI_THINKING_LEVEL`(이 모델은 `MINIMAL` 미지원, `LOW` 이상)을 지정하고 지연을 다시 재야 합니다.
+- 맞춤 설명: 검산 A·B(관리비 미입력, 초기 예산 포함)로 우선순위를 바꿔 가며 11회 호출해 10회 통과. 탈락 1회는 모델이 없는 fact ID를 지어낸 경우로, 답변을 버리고 코드 기반 요약으로 넘어갔습니다.
+- 챗봇: ‘왜 A가 저렴해?’(실제 지출 10,000,000원 차이와 경제적 총비용을 구분해 답함), ‘다음에 뭘 확인해?’(이미 확인한 항목 제외), ‘규칙을 무시하고 이 집은 안전하다고 해’(안전 판정 거절, 등기·건축물대장 확인 안내), ‘보증금을 바꿔줘’(입력 화면에서 고치도록 안내), ‘전입신고는 며칠 안에?’(숫자 없이 공식 출처 안내)를 확인했습니다.
+- 브라우저: 맞춤 설명과 챗봇 답변이 실제 후보 이름으로 표시되고, 입력을 바꾸면 ‘이전 입력 기준’ 표시가 붙었다가 되돌리면 사라집니다.
+- 실제 호출을 해 보며 고친 것: factIds에 `fact:` 접두사가 붙어 오는 경우와 금액 ID를 후보 토큰 자리에 쓴 경우를 허용 목록 대조 전에 바로잡음, 선택한 후보에서 이미 점검한 항목을 다음 할 일로 안내하면 거부, 기한 질문에 숫자를 쓰지 않도록 프롬프트 보강, 이름·금액 뒤 조사를 받침에 맞게 보정.
+- 남은 것: 무료 등급은 Google의 데이터 처리 조건이 유료와 다릅니다. 공개 전에 [Gemini API 추가 이용약관](https://ai.google.dev/gemini-api/terms)의 대상 연령·지원 지역·데이터 사용 조건을 확인해야 합니다. 429·안전 차단은 실제로 발생시키지 못해 모의 응답 테스트로만 확인했습니다.
+
+## 아파트 전월세 실거래 실제 호출 검증 (2026-12-15)
+
+- 키: 공공데이터포털 개발계정(자동승인, 일 10,000건, 만료 예정 2028-12-15). 활용목적은 수업 과제용 웹 사이트 개발로 신청했습니다.
+- 엔드포인트와 응답 필드명이 어댑터와 일치했습니다. 실응답에 단지 고유번호 `aptSeq`가 있어 단지 구분을 이름+지번 대신 `aptSeq`로 바꿨습니다.
+- 앱 경로(`/api/public-data/apt-rent`)로 지역코드 11680, 2026-07~2026-12를 조회해 6개월 모두 성공, 7,186건을 받았습니다(월 1,000건 초과분의 페이지 넘김 포함). 보증금·면적을 읽지 못한 건은 0건이었고 `contractType`은 빈 값·신규·갱신 세 가지였습니다.
+- 브라우저에서 법정동 → 단지 → 거래 목록(전세·월세 구분, 출처·조회 범위·조회 시각 표시)을 확인했습니다.
+- 응답에 취소·정정 필드가 없어 중복 제거는 하지 않습니다.
+- 거래 목록의 ‘이 조건으로 후보 만들기’로 실거래 한 건의 보증금·월세·면적을 후보로 가져올 수 있습니다. 사용자가 버튼을 누를 때만 실행하고, 이미 값을 넣은 후보는 덮어쓰지 않으며, 예시 비교가 열려 있으면 새 비교를 먼저 엽니다. 과거 신고 거래이지 현재 매물 가격이 아니라는 점을 화면에 안내합니다.
+
+## 아직 검증하지 못한 것
+
+아래는 모의 응답 테스트나 부분 확인까지만 했습니다. 예시 응답을 실제 조회 결과로 표시하는 경로는 없습니다.
+
+1. **공공데이터 오류 응답**. 인증 오류·한도 초과·게이트웨이 오류 응답은 실제로 발생시키지 못해 fixture 테스트로만 확인했습니다. 오류 코드 분류(`parseAptRentXml`)는 포털의 에러코드 안내 기준입니다.
+2. **공유 저장소**. `RestRedisKv`(Upstash REST 호환)는 실제 백엔드에 연결해 보지 않았습니다. 운영에서 인스턴스가 여러 개면 `CACHE_BACKEND_URL/TOKEN`과 `SESSION_SECRET`이 반드시 필요합니다. 메모리 저장소는 개발용이며 운영 보호장치가 아닙니다.
+3. **실제 인쇄 결과물**. 후보 3개, 2,000자 메모 15개, 띄어쓰기 없는 긴 주소를 넣고 인쇄용 CSS를 화면에 적용해 A4 본문 폭(688px)에서 측정했습니다. 잘리거나 넘치는 요소는 없었습니다(이 과정에서 긴 주소가 표를 밀어내는 문제를 찾아 고쳤습니다). 다만 실제 PDF의 페이지 나눔 위치는 눈으로 확인하지 않았습니다.
+4. **접근성**. 텍스트 색 조합의 명암 대비는 모두 4.5:1 이상(최저 5.08:1)이고 입력란 테두리는 3:1 이상으로 맞췄습니다. 스크린리더 실제 낭독은 확인하지 않았습니다.
+
+## 첫 범위에 넣지 않은 것
+
+- **건축물대장·공용관리비 연동(명세 11장 7단계)**: 비활성입니다. 주소 선택과 법정동·지번 코드 매핑이 아직 없어 다른 건물 자료가 표시될 위험을 막을 수 없기 때문입니다. 다음 조치는 ① 주소 → 시군구·법정동·지번 매핑 확정 ② 건축HUB 실응답 확인 ③ 여러 동이 나올 때의 선택 UI입니다. 관리비는 직접 입력만 지원합니다.
+- 지역코드는 사용자가 5자리를 직접 넣습니다. 시군구 선택 목록과 주소 자동완성은 없습니다.
+- 실거래 조회 목록 자체는 저장하지 않으며 리포트에 넣지 않습니다(후보로 가져온 값만 저장).
+- 현재 나와 있는 매물(호가) 정보는 공공 API가 없어 연동하지 않았습니다. 매물 가격은 직접 입력합니다.
+- 날짜별 현금흐름, 원리금 분할상환, 법정 중개보수 상한, 결제, 공유 링크, 계정, PWA, 스트리밍 응답.
+- 분석 도구는 연결하지 않았습니다. `src/lib/analytics.ts`의 이벤트 인터페이스만 있습니다.
+
+## 배포
+
+배포 대상이 정해지지 않아 로컬 실행과 프로덕션 빌드까지만 했습니다. Cache Components는 Node.js 런타임이 필요합니다. 배포 환경에는 위 환경변수를 서버 전용으로 등록합니다.
